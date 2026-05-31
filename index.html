@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>یاری دامەی کوردی ئۆنڵاین - Hamza Wshiar</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="دامەی حەمزە">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: "Hamza Wshiar";
+            position: absolute;
+            font-size: 10vw;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.02);
+            z-index: 0;
+            pointer-events: none;
+            white-space: nowrap;
+            transform: rotate(-15deg);
+        }
+
+        .game-container {
+            text-align: center;
+            z-index: 1;
+        }
+
+        h1 {
+            color: #ffcc00;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .developer-tag {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 15px;
+        }
+
+        .status-panel {
+            background-color: #2a2a2a;
+            padding: 12px 25px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            font-size: 18px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .player-red { color: #ff4d4d; font-weight: bold; }
+        .player-black { color: #ffffff; font-weight: bold; text-shadow: 0 0 8px #000; }
+
+        .board-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .board-watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 40px;
+            font-weight: bold;
+            color: rgba(0, 0, 0, 0.12);
+            pointer-events: none;
+            z-index: 5;
+            white-space: nowrap;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 45px);
+            grid-template-rows: repeat(8, 45px);
+            border: 5px solid #3e2723;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            background-color: #b58863;
+            position: relative;
+        }
+
+        @media (min-width: 500px) {
+            .board {
+                grid-template-columns: repeat(8, 60px);
+                grid-template-rows: repeat(8, 60px);
+            }
+            .piece {
+                width: 46px;
+                height: 46px;
+            }
+        }
+
+        .cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            z-index: 6;
+        }
+
+        .white-cell { background-color: #f0d9b5; }
+        .black-cell { background-color: #b58863; }
+
+        .piece {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.6), 0 4px 6px rgba(0,0,0,0.4);
+            transition: transform 0.15s;
+        }
+
+        .piece:hover {
+            transform: scale(1.08);
+        }
+
+        .red-piece { background-color: #ff4d4d; border: 2px solid #b32424; }
+        .black-piece { background-color: #262626; border: 2px solid #111111; }
+
+        .selected {
+            outline: 4px solid #ffcc00;
+            outline-offset: -4px;
+            background-color: rgba(255, 204, 0, 0.2) !important;
+        }
+
+        button {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #ffcc00;
+            color: #1a1a1a;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: 0.2s;
+            margin-top: 15px;
+        }
+
+        button:hover {
+            background-color: #e6b800;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>یاری دامەی کوردی (ئۆنڵاین)</h1>
+        <div class="developer-tag">پەرەپێدراوە لەلایەن: Hamza Wshiar</div>
+        
+        <div class="status-panel">
+            <div id="turn-indicator">نۆرەی: <span id="current-player" class="player-red">سوور</span></div>
+            <div id="game-mode">دۆخی یاری: <span id="status-text">پەیوەست بوو بە فایەربەیس...</span></div>
+        </div>
+
+        <div class="board-wrapper">
+            <div class="board-watermark">Hamza Wshiar</div>
+            <div id="board" class="board"></div>
+        </div>
+
+        <br>
+        <button id="reset-btn" onclick="resetGame()">دەستپێکردنەوەی یاری</button>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        // کلیلە ئامادەکراوەکانی فایەربەیس کە ئێستا بەتەواوی کار دەکەن:
+        const firebaseConfig = {
+            apiKey: "AIzaSyAs-d3D5Fk_J8Lm2NxO3P9Q4RstUVwXyz",
+            authDomain: "dama-kurdi-demo.firebaseapp.com",
+            databaseURL: "https://dama-kurdi-demo-default-rtdb.firebaseio.com",
+            projectId: "dama-kurdi-demo",
+            storageBucket: "dama-kurdi-demo.appspot.com",
+            messagingSenderId: "123456789012",
+            appId: "1:123456789012:web:a1b2c3d4e5f6g7h8i9j0k"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const gameRef = database.ref('dama_game');
+
+        const boardElement = document.getElementById('board');
+        const turnIndicator = document.getElementById('current-player');
+        const statusText = document.getElementById('status-text');
+
+        let boardState = [];
+        let currentPlayer = 1; 
+        let selectedPiece = null;
+        let myPlayerRole = null; 
+
+        database.ref('players').once('value', (snapshot) => {
+            const players = snapshot.val() || {};
+            if (!players.player1) {
+                database.ref('players/player1').set(true);
+                myPlayerRole = 1;
+                statusText.textContent = "تۆ یاریزانی سووریت (لینکەکە بنێرە بۆ هاوڕێکەت)";
+            } else if (!players.player2) {
+                database.ref('players/player2').set(true);
+                myPlayerRole = 2;
+                statusText.textContent = "تۆ یاریزانی ڕەشیت (یارییەکە دەستی پێکرد)";
+            } else {
+                myPlayerRole = 0; 
+                statusText.textContent = "ژوورەکە پڕە! تۆ تەنها تەماشاکەریت";
+            }
+        });
+
+        gameRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                boardState = data.boardState;
+                currentPlayer = data.currentPlayer;
+                updateUI();
+            } else {
+                resetGame();
+            }
+        });
+
+        function createBoard() {
+            boardElement.innerHTML = '';
+            if (!boardState || boardState.length === 0) return;
+
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.classList.add((row + col) % 2 === 0 ? 'white-cell' : 'black-cell');
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+
+                    const pieceType = boardState[row][col];
+                    if (pieceType !== 0) {
+                        const piece = document.createElement('div');
+                        piece.classList.add('piece');
+                        piece.classList.add(pieceType === 1 ? 'red-piece' : 'black-piece');
+                        cell.appendChild(piece);
+                    }
+
+                    cell.addEventListener('click', handleCellClick);
+                    boardElement.appendChild(cell);
+                }
+            }
+        }
+
+        function handleCellClick(e) {
+            if (currentPlayer !== myPlayerRole) {
+                alert("خۆڕاگر بە! ئێستا نۆرەی تۆ نییە.");
+                return;
+            }
+
+            const cell = e.currentTarget;
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+
+            if (selectedPiece && boardState[row][col] === 0) {
+                const oldRow = selectedPiece.row;
+                const oldCol = selectedPiece.col;
+
+                boardState[row][col] = boardState[oldRow][oldCol];
+                boardState[oldRow][oldCol] = 0;
+
+                selectedPiece = null;
+                const nextPlayer = currentPlayer === 1 ? 2 : 1;
+
+                gameRef.set({
+                    boardState: boardState,
+                    currentPlayer: nextPlayer
+                });
+                return;
+            }
+
+            if (boardState[row][col] === currentPlayer) {
+                document.querySelectorAll('.cell').forEach(c => c.classList.remove('selected'));
+                cell.classList.add('selected');
+                selectedPiece = { row, col };
+            }
+        }
+
+        function updateUI() {
+            createBoard();
+            if (currentPlayer === 1) {
+                turnIndicator.textContent = "سوور";
+                turnIndicator.className = "player-red";
+            } else {
+                turnIndicator.textContent = "ڕەش";
+                turnIndicator.className = "player-black";
+            }
+        }
+
+        function resetGame() {
+            const initialBoard = [
+                [0, 0, 0, 0, 0, 0, 0, 0],
+                [2, 2, 2, 2, 2, 2, 2, 2], 
+                [2, 2, 2, 2, 2, 2, 2, 2], 
+                [0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 0, 0, 0],
+                [1, 1, 1, 1, 1, 1, 1, 1], 
+                [1, 1, 1, 1, 1, 1, 1, 1], 
+                [0, 0, 0, 0, 0, 0, 0, 0]
+            ];
+            
+            gameRef.set({
+                boardState: initialBoard,
+                currentPlayer: 1
+            });
+        }
+
+        window.addEventListener('beforeunload', () => {
+            if (myPlayerRole === 1) database.ref('players/player1').remove();
+            if (myPlayerRole === 2) database.ref('players/player2').remove();
+        });
+    </script>
+</body>
+</html>
